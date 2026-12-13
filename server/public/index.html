@@ -789,7 +789,7 @@ const levelFromXp = xp => { let l = 1; while (l < 10 && xp >= xpForLevel(l + 1))
 const cpuMax = l => 220 + 70 * (l - 1) + BAL.cpuBonus; // 220 at level 1, 850 at level 10 (plus CPU Core tech)
 // tuning a dedicated server can change live (balance.json); the defaults are the normal game
 const BAL = { weaponDamage: {}, xpRate: 1, cpuBonus: 0, reactorHealth: 1, respawnSeconds: 6 };
-const BC_VERSION = '2.8.6';
+const BC_VERSION = '2.8.7';
 // rebindable battle controls (Settings → Controls); weapons stay on the number keys
 const KEY_DEFAULTS = { forward: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', strafeL: 'KeyQ', strafeR: 'KeyE', up: 'Space', down: 'KeyC', boost: 'ShiftLeft',
   board: 'Tab', chat: 'Enter', callouts: 'KeyV', destruct: 'KeyX', mod_shield: 'KeyF', mod_cloak: 'KeyG', mod_blink: 'KeyR', mod_emp: 'KeyT', mod_power: 'KeyZ', mod_disrupt: 'KeyH', mod_fly: 'KeyB' };
@@ -798,6 +798,7 @@ const KEY_NAMES = { forward: 'Drive forward', back: 'Reverse', left: 'Turn left'
 const KB = a => (settings.keys && settings.keys[a]) || KEY_DEFAULTS[a];
 const keyLabel = c => !c ? '—' : c.replace(/^Key/, '').replace(/^Digit/, '').replace('ShiftLeft', 'Shift').replace('ShiftRight', 'R-Shift').replace('ControlLeft', 'Ctrl').replace('AltLeft', 'Alt').replace(/^Arrow/, 'Arrow ').replace('Backslash', '\\').replace('Semicolon', ';').replace('Comma', ',').replace('Period', '.').replace('Slash', '/');
 const CHANGELOG = [
+  ['2.8.7', ['Smoother battles: shader compiles no longer stall the frame, and each battle now frees the memory of the last one, so long sessions stay fast.', 'Dedicated servers use about a third less CPU per battle, and the game page downloads about 70% smaller and loads from cache on revisits.', 'Escape closes the Replays box, Map Maker, Tech Tree and menus; the gamepad Start button resumes a paused battle.', 'Clan battles still count when a pilot on the team was in a clan that was deleted.']],
   ['2.8.6', ['Play online is reworked: clear room cards with one Join button, custom games on their own screen, and a new Party menu for your name, friend code, party and invites.', 'The official server is built in: the desktop app just has Play.', 'Much bigger legs, and leg sizes S, M, L and XL: bigger legs stand taller, step higher, walk faster and carry more.', 'Higher CPU limit: 220 at level 1 up to 850 at level 10, and CPU Cores give 25 each.', 'Better wings: a real wing model with moving ailerons, more lift, sharper planes, wings can be rotated for tail fins, and wings on any bot let it glide.', 'New rocks with real detail, and foliage on every map: grass that moves in the wind, shrubs, cacti, trees.', 'Weapons sound heavier: every gun has a punch, a crack and an echo.', 'Rail Lancers fire together as one volley.', 'Jets have a height limit.', 'Quick Play looks across every RoboBlocks server and takes you to the busiest room at your level, even on another server.', 'Damage numbers are coloured by the weapon that dealt them, and every hit varies a little (90 to 110%).', 'A short guide explains Play online the first time you open it.', 'Tech Tree upgrades: Calibrated Barrels, Shaped Warheads, Overcharged Capacitors, Autoloaders, Heat Sinks, Fuel Cells and Module Chargers improve your own bot, rank by rank. Two more CPU Cores at levels 9 and 10.', 'Weekly challenges: three bigger goals every week, each worth up to 900 XP and 2 tech points, next to your daily quests.', 'Weekend events: every battle on Saturday and Sunday gives 1.5× XP (servers can change this with BC_WEEKEND_XP).', 'Shareable replays: Share replay on the end screen (or Replays on the main menu) uploads it to the server and gives you a link anyone can watch, or saves a .rbreplay file to send.', 'Ranked seasons: each month is a season with its own rating and divisions (Bronze to Diamond). Play the new Ranked Season room; Leaderboards, Season shows the ladder across every server on the hub, and your profile keeps your past seasons.', 'Clan battles: in the new Clan Wars room clanmates always fight on the same team. When each team is a single clan, the server records the battle: clans get a rating, a win–loss record and a battle history on the Clans screen.', 'Map Maker (main menu): build your own map on any land map. Shape the ground with hills and craters, place mesas, boulders, towers and walls, set the plants and water, then play it in Battle setup or an online custom game (everyone gets your map). Share maps as a code.', 'More detailed robots: sharper armor textures, real surface relief on every panel seam, bolt and plate, and worn, polished edges.']],
   ['2.8.5', ['Guns can be rotated in the garage (R, T and F): mount them sideways, under the hull or facing back. Every gun now tracks your crosshair, whichever weapon is selected.', 'Guns are much tougher: twice their old health, rising with the best armor tier on your bot.', 'Mortars, plasma, flak and gravity mines hit a wider area and deal more splash damage.', 'Your base pad repairs your bot and rebuilds lost blocks when you have been out of combat for 5 seconds.', 'Losing wheels, treads, legs, hover pads, rotors or thrusters slows you down.', '10 garage bays, and bots can be built twice as tall.', 'Paint and Fill only change colour now; they no longer reset armor tier or material.', 'Friends show their names, and the Friends list shows which server and room each friend is in. The Server browser lists who is playing in each room.', 'Smoother multiplayer: positions are sent twice as often on RoboBlocks servers.', 'Steadier camera: ignores the odd mouse jump, uses raw mouse input, and no longer pops up over bumps.', 'Horde is easier: smaller waves, enemies at your level dealing 75% damage, more rebuilds, and a full squad repair after every wave.', 'New The Pit 24/7 free-for-all room, and players-only matches (no AI bots) for custom games and server rooms.', 'Better flying: Space climbs and C descends quickly, and letting go holds your height. Helicopters respond faster, planes climb and dive toward where you aim, and C drops jump-jet bots faster.']],
   ['2.8.4', ['On everything-unlocked servers, weapons now fire at Mk X like the armor they face, instead of at your pilot level\'s mark.']],
@@ -1157,6 +1158,8 @@ const renderer = HEADLESS ? { setPixelRatio() { }, setSize() { }, getPixelRatio:
   : new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 const pixelRatio = () => Math.min(devicePixelRatio, ultraQ() ? 2 : hiQ() ? 1.5 : 1);
 renderer.setPixelRatio(pixelRatio());
+// shader error checks force the browser to finish each compile on the spot (a hitch); keep them for ?debug only
+if (!HEADLESS) renderer.debug.checkShaderErrors = /[?&]debug\b/.test(location.search);
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = T.PCFSoftShadowMap;
@@ -3452,6 +3455,22 @@ function skyMaterial(M, sunDir) {
       }`,
   });
 }
+// frees the GPU copies of everything the last arena built (props, nature, terrain, textures); anything still shared
+// with the garage or the next arena is uploaded again the next time it is drawn
+const TEX_KEYS = ['map', 'bumpMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'normalMap', 'alphaMap', 'aoMap', 'lightMap', 'displacementMap'];
+function disposeScene(sc) {
+  const geos = new Set(), texs = new Set();
+  sc.traverse(o => {
+    if (o.geometry) geos.add(o.geometry);
+    if (o.material) for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+      for (const k of TEX_KEYS) if (m[k] && m[k].isTexture && !m[k].isRenderTargetTexture) texs.add(m[k]);
+      if (m.uniforms) for (const u of Object.values(m.uniforms)) if (u && u.value && u.value.isTexture && !u.value.isRenderTargetTexture) texs.add(u.value);
+    }
+  });
+  for (const g of geos) g.dispose();
+  for (const t of texs) t.dispose();
+  if (sc.environment) sc.environment.dispose();
+}
 // size: 'small' | 'medium' | 'large' scales the arena; obstacle and decoration counts follow the area
 function setupArena(mapId, tod = 'day', size = 'medium') {
   const kind = mapKind(mapId), M = todMap(MAPS[mapId], tod), sk = (MAP_SIZES[size] || MAP_SIZES.medium).k, area = sk * sk;
@@ -3459,7 +3478,7 @@ function setupArena(mapId, tod = 'day', size = 'medium') {
   M.fogNear *= Math.sqrt(sk); M.fogFar *= Math.sqrt(sk); world.mapSize = MAP_SIZES[size] ? size : 'medium'; world.grade = gradeFor(mapId, tod);
   if (world.scene) clearMirrors(world.scene);
   world.tod = tod; GRAV = M.grav != null ? M.grav : 22; world.space = !!M.space; world.spheres = null; world.buildings = null; world.pads = null; world.planet = null;
-  if (world.scene) { world.scene.traverse(o => { if (o.userData.own) { o.geometry.dispose(); } }); if (world.scene.environment) world.scene.environment.dispose(); }
+  if (world.scene) disposeScene(world.scene);
   for (const b of batches.values()) b.im.dispose(); batches.clear();
   world.map = M; world.mapId = mapId; world.rocks = []; world.rockGrid = new Map(); world.time = 0;
   TERR = buildHeights(M); world.half = TERR.half; world.bound = TERR.half - 55; world.spawnZ = TERR.spawnZ;
@@ -4545,7 +4564,13 @@ class Bot {
     this.remote = !!opts.remote; this.netId = opts.netId || null; this.human = !!opts.human; this.spawnCount = 0; this.killerId = '';
     this.home = opts.home || null; statInit(this);
   }
+  // frees the per-bot GPU pieces (name tag texture, shield material); shared block geometry stays cached
+  dropGfx() {
+    if (this.tag) { this.tag.tex.dispose(); this.tag.sprite.material.dispose(); this.tag = null; }
+    if (this.shield) { this.shield.material.dispose(); this.shield = null; }
+  }
   build() {
+    this.dropGfx();
     this.finish = this.design.f || 'standard'; this.propInit = null;
     const bl = this.design.blocks; let sx = 0, sz = 0, minY = Infinity, maxY = -Infinity;
     for (const b of bl) { sx += b.x; sz += b.z; minY = Math.min(minY, b.y); maxY = Math.max(maxY, b.y); }
@@ -4606,7 +4631,8 @@ class Bot {
   }
   updateTransform() {
     this.group.position.copy(this.pos); this.group.rotation.set(this.pitch, this.yaw, this.roll, 'YXZ');
-    this.group.updateMatrixWorld(true); this.inv.copy(this.group.matrixWorld).invert();
+    // only the root: renderBatches refreshes the block matrices of bots on screen, and muzzles use getWorldPosition
+    this.group.updateWorldMatrix(false, false); this.inv.copy(this.group.matrixWorld).invert();
     this.center.copy(this.centerLocal).applyMatrix4(this.group.matrixWorld);
   }
   cellAt(p) {
@@ -4668,7 +4694,7 @@ class Bot {
       const out = wp.clone().sub(this.center); out.y = Math.abs(out.y) + .8; out.normalize().multiplyScalar(rand(5, 14));
       addDebris(c.obj, this.vel.clone().add(out), new T.Vector3(rand(-9, 9), rand(-9, 9), rand(-9, 9)), rand(2, 3.6));
     }
-    if (this.tag) { this.tag.tex.dispose(); this.tag.sprite.material.dispose(); }
+    if (this.tag) { this.tag.tex.dispose(); this.tag.sprite.material.dispose(); this.tag = null; }
     world.scene.remove(this.group);
     this.respawnT = this.remote || match.mode === 'elim' || (match.mode === 'horde' && this.team === 1) ? Infinity : match.mode === 'test' ? 3 : BAL.respawnSeconds;
     if (match.mode === 'horde' && this.team === 0) hordeDeath(this);
@@ -6490,7 +6516,7 @@ function syncHumans() {
   for (const [id, b] of have) if (!live.has(id)) removeBot(b);
 }
 function removeBot(b) {
-  if (b.group) world.scene.remove(b.group);
+  if (b.group) world.scene.remove(b.group); b.dropGfx();
   b.dead = true; b.respawnT = Infinity; world.bots = world.bots.filter(x => x !== b);
   toastCenter(`${b.name} left`, 1.5);
 }
@@ -7300,7 +7326,7 @@ function spawnPoint(team) {
 }
 function clearBattle() {
   if (!world.scene) return;
-  for (const b of world.bots) if (b.group) world.scene.remove(b.group);
+  for (const b of world.bots) { if (b.group) world.scene.remove(b.group); if (b.dropGfx) b.dropGfx(); }
   for (const d of world.debris) world.scene.remove(d.obj);
   for (const f of world.flashes) world.scene.remove(f.m);
   for (const b of world.beams) world.scene.remove(b.m);
@@ -7532,6 +7558,7 @@ function showDeploy() {
   $('#ovGo').onclick = () => { hideOverlay(); paused = false; lockPointer(); };
   $('#ovBack').onclick = () => toGarage();
 }
+function unpause() { if (!paused || !match) return; hideOverlay(); paused = false; lockPointer(); }
 function showPause() {
   if (!match || match.over) return;
   paused = true;
@@ -8718,8 +8745,14 @@ function padBack() {
     const b = $('#ovCancel') || $('#ovBack') || [...$('#overlay').querySelectorAll('button')].find(x => /^(Back|Close|Cancel|Done|Resume|Got it)$/i.test(x.textContent.trim()));
     if (b) { b.click(); return; }
   }
-  if (state === 'battle' && paused && typeof unpause === 'function') unpause();
+  if (state === 'battle' && paused) unpause();
 }
+// Escape outside battle closes the replay box or backs out of the open menu, like the gamepad's B button
+addEventListener('keydown', e => {
+  if (e.code !== 'Escape' || e.defaultPrevented || /INPUT|TEXTAREA|SELECT/.test((e.target && e.target.tagName) || '')) return;
+  const sb = $('#shareBox'); if (sb && !sb.hidden) { sb.hidden = true; e.preventDefault(); return; }
+  if (state !== 'battle' && !$('#overlay').hidden) { e.preventDefault(); padBack(); }
+});
 // gamepad bindings: action -> button index in the standard layout
 const PAD_DEFAULTS = { fire: 7, up: 0, down: 1, dash: 2, prev: 4, next: 5, mod1: 3, mod2: 6, mod3: 12, mod4: 13, strafeL: 14, strafeR: 15, board: 8, pause: 9, destruct: -1 };
 const PAD_NAMES = { fire: 'Fire', up: 'Jets / climb', down: 'Descend', dash: 'Boost dash', prev: 'Previous weapon', next: 'Next weapon', mod1: 'Module 1', mod2: 'Module 2', mod3: 'Module 3', mod4: 'Module 4', strafeL: 'Strafe left', strafeR: 'Strafe right', board: 'Scoreboard', pause: 'Pause', destruct: 'Self-destruct' };
@@ -8755,7 +8788,7 @@ function padTick(dt) {
     if (H('pause')) showPause();
   } else {
     PAD.throttle = PAD.steer = PAD.strafe = 0; PAD.fire = PAD.up = PAD.down = false;
-    if (state === 'battle' && paused && hit(9) && typeof unpause === 'function') unpause();
+    if (state === 'battle' && paused && hit(9)) unpause();
     else {
       const dx = (btn(15) ? 1 : 0) - (btn(14) ? 1 : 0) || Math.sign(ax(0)), dy = (btn(13) ? 1 : 0) - (btn(12) ? 1 : 0) || Math.sign(ax(1));
       PAD.navT -= dt;
@@ -8768,7 +8801,7 @@ function padTick(dt) {
   }
   PAD.prev = gp.buttons.map(b => b.pressed || b.value > .5);
 }
-Object.assign(window.__sfa, { SFX, Music, PAD, PB, padTick, TEMPLATES, templateFor, showTemplates, showBeginnerPick, PAD, settings, selectGroup, showControls, showWeaponGroups, KB, getDesign: () => design, level });
+Object.assign(window.__sfa, { SFX, Music, PAD, PB, padTick, TEMPLATES, templateFor, showTemplates, showBeginnerPick, settings, selectGroup, showControls, showWeaponGroups, KB, getDesign: () => design, level });
 // ---- 75-modes.js ----
 // ================= MORE MODES: CAPTURE THE CORE · KING OF THE HILL · HORDE · WEEKLY BRAWL =================
 // Every mode runs on the host. Clients mirror the host's state from its presence (info.md).
@@ -9774,6 +9807,7 @@ function mmDraw() {
 $('#mMaps') && ($('#mMaps').onclick = () => { SFX.init(); SFX.ui(); showMapMaker(); });
 Object.assign(window.__sfa, { MM, CMAPS: () => CMAPS, cmapClean, cmapRegister, cmapCode, cmapFromCode, showMapMaker, mmSave, mmDraw });
 // ---- 99-end.js ----
+Object.assign(window.__sfa, { renderer, TEMPLATES, templateFor, settings, joinGame, launchMatch, get setupSel() { return setupSel; }, get MAPS() { return MAPS; } });
 start();
 // end of RoboBlocks
 })();

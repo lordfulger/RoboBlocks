@@ -105,6 +105,22 @@ try { BALANCE = cleanBalance(JSON.parse(fs.readFileSync(BAL_FILE, 'utf8'))); } c
 const threeMin = fs.readFileSync(path.join(ROOT, 'vendor', 'three.min.js'));
 // ---------- desktop app updates: the launcher downloads the game from the server it plays on ----------
 const crypto = require('crypto');
+// the page and three.js never change while the server runs: gzip them once and let browsers revalidate with an ETag
+const zlib = require('zlib');
+function staticAsset(body, type, cache) {
+  const buf = Buffer.isBuffer(body) ? body : Buffer.from(body);
+  return { buf, gz: zlib.gzipSync(buf, { level: 9 }), type, cache, etag: '"' + crypto.createHash('sha1').update(buf).digest('base64').slice(0, 20) + '"' };
+}
+function sendAsset(req, res, a, extra) {
+  const h = { 'X-Content-Type-Options': 'nosniff', 'Content-Type': a.type, 'Cache-Control': a.cache, ETag: a.etag, Vary: 'Accept-Encoding', ...extra };
+  if (req.headers['if-none-match'] === a.etag) { res.writeHead(304, h); res.end(); return; }
+  const gz = /\bgzip\b/.test(req.headers['accept-encoding'] || '');
+  if (gz) h['Content-Encoding'] = 'gzip';
+  const b = gz ? a.gz : a.buf; h['Content-Length'] = b.length;
+  res.writeHead(200, h); res.end(req.method === 'HEAD' ? undefined : b);
+}
+const PAGE_ASSET = staticAsset(servedPage, 'text/html; charset=utf-8', 'no-cache');
+const THREE_ASSET = staticAsset(threeMin, 'application/javascript', 'max-age=86400');
 const desktopPage = Buffer.from(servedPage.replace('<script src="/three.min.js"></script>', '<script src="three.min.js"></script>'));
 const sha = b => crypto.createHash('sha256').update(b).digest('hex');
 const LAUNCHER_FILES = { 'index.html': { body: desktopPage, type: 'text/html; charset=utf-8' }, 'three.min.js': { body: threeMin, type: 'application/javascript' } };
@@ -223,7 +239,7 @@ function onMatchReport(server, r) {
   }
   // clan rooms: when each team is one clan (pilots without a clan don't count), the result goes on the clan ladder
   if (server.clan) {
-    const tags = [0, 1].map(t => [...new Set(accts.filter(x => x.a && x.h.team === t && x.a.clan).map(x => x.a.clan))]);
+    const tags = [0, 1].map(t => [...new Set(accts.filter(x => x.a && x.h.team === t && db.clanOf(x.a)).map(x => x.a.clan))]);
     if (tags[0].length === 1 && tags[1].length === 1 && tags[0][0] !== tags[1][0]) { const res = db.clanBattle(tags[0][0], tags[1][0], r.winner, r.mode, r.map); if (res) log(`[${server.id}] clan battle [${tags[0][0]}] vs [${tags[1][0]}]: ${r.winner === 0 ? tags[0][0] + ' won' : r.winner === 1 ? tags[1][0] + ' won' : 'draw'}`); }
   }
   const num = (v, max) => Math.max(0, Math.min(max, +v || 0));
@@ -265,7 +281,7 @@ function cleanOrigin(u) { try { const x = new URL(String(u).trim()); return /^ht
 function selfEntry(req) {
   let url = PUBLIC_URL;
   if (!url && req) { const proto = TRUST_PROXY && /^https$/i.test(String(req.headers['x-forwarded-proto'] || '')) ? 'https' : 'http'; url = cleanOrigin(`${proto}://${req.headers.host || 'localhost'}`); }
-  return { url, name: SERVER_NAME, players: relay.humanCount, max: MAX_CLIENTS, version: VERSION, motd: (db.d.motd || '').slice(0, 120), modes: [...new Set(SERVERS.flatMap(s => s.rot.map(r => r[0])))], locked: SERVERS.every(s => s.password), t: Date.now() };
+  return { url, name: SERVER_NAME, players: relay.humanCount, max: MAX_CLIENTS, version: VERSION, motd: (db.d.motd || '').slice(0, 120), modes: [...new Set(SERVERS.flatMap(s => s.rot.map(r => r[0])))], locked: SERVERS.length > 0 && SERVERS.every(s => s.password), t: Date.now() };
 }
 function cleanEntry(e, url) {
   const str = (v, n) => String(v == null ? '' : v).replace(/[<>\u0000-\u001f]/g, '').slice(0, n);
@@ -321,13 +337,13 @@ if (HUB_URL && PUBLIC_URL && HUB_URL !== PUBLIC_URL) {
 const httpServer = http.createServer((req, res) => {
   const url = (req.url || '/').split('?')[0];
   const headers = { 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-cache' };
-  if (url === '/' || url === '/index.html') { res.writeHead(200, { ...headers, 'Content-Type': 'text/html; charset=utf-8' }); res.end(servedPage); return; }
+  if (url === '/' || url === '/index.html') { sendAsset(req, res, PAGE_ASSET); return; }
   if (url === '/join' || url === '/join/') {
     const html = fs.readFileSync(path.join(__dirname, 'join.html'), 'utf8').replace(/\{\{VERSION\}\}/g, VERSION).replace('{{DISCORD}}', DISCORD_INVITE && /^https:\/\//.test(DISCORD_INVITE) ? `<a class="btn" href="${DISCORD_INVITE.replace(/["<>]/g, '')}">Join the Discord</a>` : '');
     res.writeHead(200, { ...headers, 'Content-Type': 'text/html; charset=utf-8' }); res.end(html); return;
   }
   if (url === '/admin' || url === '/admin/') { res.writeHead(200, { ...headers, 'Content-Type': 'text/html; charset=utf-8', 'X-Frame-Options': 'DENY' }); res.end(fs.readFileSync(path.join(__dirname, 'admin.html'))); return; }
-  if (url === '/three.min.js') { res.writeHead(200, { ...headers, 'Content-Type': 'application/javascript', 'Cache-Control': 'max-age=86400' }); res.end(threeMin); return; }
+  if (url === '/three.min.js') { sendAsset(req, res, THREE_ASSET); return; }
   if (url === '/server-package.tar.gz' && SHARE_PACKAGE) { let b; try { b = serverPackage(); } catch (e) { res.writeHead(500); res.end(); return; } res.writeHead(200, { 'Content-Type': 'application/gzip', 'Content-Length': b.length, 'Content-Disposition': 'attachment; filename="roboblocks-server.tar.gz"' }); res.end(b); return; }
   if (url === '/launcher/manifest.json') { res.writeHead(200, { ...headers, 'Content-Type': 'application/json' }); res.end(launcherManifest); return; }
   if (url.startsWith('/launcher/files/')) { const f = LAUNCHER_FILES[url.slice(16)]; if (f) { res.writeHead(200, { ...headers, 'Content-Type': f.type, 'Content-Length': f.body.length }); res.end(f.body); return; } }

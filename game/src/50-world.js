@@ -86,6 +86,22 @@ function skyMaterial(M, sunDir) {
       }`,
   });
 }
+// frees the GPU copies of everything the last arena built (props, nature, terrain, textures); anything still shared
+// with the garage or the next arena is uploaded again the next time it is drawn
+const TEX_KEYS = ['map', 'bumpMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'normalMap', 'alphaMap', 'aoMap', 'lightMap', 'displacementMap'];
+function disposeScene(sc) {
+  const geos = new Set(), texs = new Set();
+  sc.traverse(o => {
+    if (o.geometry) geos.add(o.geometry);
+    if (o.material) for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+      for (const k of TEX_KEYS) if (m[k] && m[k].isTexture && !m[k].isRenderTargetTexture) texs.add(m[k]);
+      if (m.uniforms) for (const u of Object.values(m.uniforms)) if (u && u.value && u.value.isTexture && !u.value.isRenderTargetTexture) texs.add(u.value);
+    }
+  });
+  for (const g of geos) g.dispose();
+  for (const t of texs) t.dispose();
+  if (sc.environment) sc.environment.dispose();
+}
 // size: 'small' | 'medium' | 'large' scales the arena; obstacle and decoration counts follow the area
 function setupArena(mapId, tod = 'day', size = 'medium') {
   const kind = mapKind(mapId), M = todMap(MAPS[mapId], tod), sk = (MAP_SIZES[size] || MAP_SIZES.medium).k, area = sk * sk;
@@ -93,7 +109,7 @@ function setupArena(mapId, tod = 'day', size = 'medium') {
   M.fogNear *= Math.sqrt(sk); M.fogFar *= Math.sqrt(sk); world.mapSize = MAP_SIZES[size] ? size : 'medium'; world.grade = gradeFor(mapId, tod);
   if (world.scene) clearMirrors(world.scene);
   world.tod = tod; GRAV = M.grav != null ? M.grav : 22; world.space = !!M.space; world.spheres = null; world.buildings = null; world.pads = null; world.planet = null;
-  if (world.scene) { world.scene.traverse(o => { if (o.userData.own) { o.geometry.dispose(); } }); if (world.scene.environment) world.scene.environment.dispose(); }
+  if (world.scene) disposeScene(world.scene);
   for (const b of batches.values()) b.im.dispose(); batches.clear();
   world.map = M; world.mapId = mapId; world.rocks = []; world.rockGrid = new Map(); world.time = 0;
   TERR = buildHeights(M); world.half = TERR.half; world.bound = TERR.half - 55; world.spawnZ = TERR.spawnZ;

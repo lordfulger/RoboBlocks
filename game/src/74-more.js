@@ -210,8 +210,14 @@ function padBack() {
     const b = $('#ovCancel') || $('#ovBack') || [...$('#overlay').querySelectorAll('button')].find(x => /^(Back|Close|Cancel|Done|Resume|Got it)$/i.test(x.textContent.trim()));
     if (b) { b.click(); return; }
   }
-  if (state === 'battle' && paused && typeof unpause === 'function') unpause();
+  if (state === 'battle' && paused) unpause();
 }
+// Escape outside battle closes the replay box or backs out of the open menu, like the gamepad's B button
+addEventListener('keydown', e => {
+  if (e.code !== 'Escape' || e.defaultPrevented || /INPUT|TEXTAREA|SELECT/.test((e.target && e.target.tagName) || '')) return;
+  const sb = $('#shareBox'); if (sb && !sb.hidden) { sb.hidden = true; e.preventDefault(); return; }
+  if (state !== 'battle' && !$('#overlay').hidden) { e.preventDefault(); padBack(); }
+});
 // gamepad bindings: action -> button index in the standard layout
 const PAD_DEFAULTS = { fire: 7, up: 0, down: 1, dash: 2, prev: 4, next: 5, mod1: 3, mod2: 6, mod3: 12, mod4: 13, strafeL: 14, strafeR: 15, board: 8, pause: 9, destruct: -1 };
 const PAD_NAMES = { fire: 'Fire', up: 'Jets / climb', down: 'Descend', dash: 'Boost dash', prev: 'Previous weapon', next: 'Next weapon', mod1: 'Module 1', mod2: 'Module 2', mod3: 'Module 3', mod4: 'Module 4', strafeL: 'Strafe left', strafeR: 'Strafe right', board: 'Scoreboard', pause: 'Pause', destruct: 'Self-destruct' };
@@ -247,7 +253,7 @@ function padTick(dt) {
     if (H('pause')) showPause();
   } else {
     PAD.throttle = PAD.steer = PAD.strafe = 0; PAD.fire = PAD.up = PAD.down = false;
-    if (state === 'battle' && paused && hit(9) && typeof unpause === 'function') unpause();
+    if (state === 'battle' && paused && hit(9)) unpause();
     else {
       const dx = (btn(15) ? 1 : 0) - (btn(14) ? 1 : 0) || Math.sign(ax(0)), dy = (btn(13) ? 1 : 0) - (btn(12) ? 1 : 0) || Math.sign(ax(1));
       PAD.navT -= dt;
@@ -260,4 +266,4 @@ function padTick(dt) {
   }
   PAD.prev = gp.buttons.map(b => b.pressed || b.value > .5);
 }
-Object.assign(window.__sfa, { SFX, Music, PAD, PB, padTick, TEMPLATES, templateFor, showTemplates, showBeginnerPick, PAD, settings, selectGroup, showControls, showWeaponGroups, KB, getDesign: () => design, level });
+Object.assign(window.__sfa, { SFX, Music, PAD, PB, padTick, TEMPLATES, templateFor, showTemplates, showBeginnerPick, settings, selectGroup, showControls, showWeaponGroups, KB, getDesign: () => design, level });

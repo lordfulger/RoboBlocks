@@ -3,6 +3,8 @@ const renderer = HEADLESS ? { setPixelRatio() { }, setSize() { }, getPixelRatio:
   : new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 const pixelRatio = () => Math.min(devicePixelRatio, ultraQ() ? 2 : hiQ() ? 1.5 : 1);
 renderer.setPixelRatio(pixelRatio());
+// shader error checks force the browser to finish each compile on the spot (a hitch); keep them for ?debug only
+if (!HEADLESS) renderer.debug.checkShaderErrors = /[?&]debug\b/.test(location.search);
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = T.PCFSoftShadowMap;

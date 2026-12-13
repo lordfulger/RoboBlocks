@@ -20,7 +20,7 @@ function spawnPoint(team) {
 }
 function clearBattle() {
   if (!world.scene) return;
-  for (const b of world.bots) if (b.group) world.scene.remove(b.group);
+  for (const b of world.bots) { if (b.group) world.scene.remove(b.group); if (b.dropGfx) b.dropGfx(); }
   for (const d of world.debris) world.scene.remove(d.obj);
   for (const f of world.flashes) world.scene.remove(f.m);
   for (const b of world.beams) world.scene.remove(b.m);
@@ -252,6 +252,7 @@ function showDeploy() {
   $('#ovGo').onclick = () => { hideOverlay(); paused = false; lockPointer(); };
   $('#ovBack').onclick = () => toGarage();
 }
+function unpause() { if (!paused || !match) return; hideOverlay(); paused = false; lockPointer(); }
 function showPause() {
   if (!match || match.over) return;
   paused = true;

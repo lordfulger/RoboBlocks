@@ -14,7 +14,13 @@ class Bot {
     this.remote = !!opts.remote; this.netId = opts.netId || null; this.human = !!opts.human; this.spawnCount = 0; this.killerId = '';
     this.home = opts.home || null; statInit(this);
   }
+  // frees the per-bot GPU pieces (name tag texture, shield material); shared block geometry stays cached
+  dropGfx() {
+    if (this.tag) { this.tag.tex.dispose(); this.tag.sprite.material.dispose(); this.tag = null; }
+    if (this.shield) { this.shield.material.dispose(); this.shield = null; }
+  }
   build() {
+    this.dropGfx();
     this.finish = this.design.f || 'standard'; this.propInit = null;
     const bl = this.design.blocks; let sx = 0, sz = 0, minY = Infinity, maxY = -Infinity;
     for (const b of bl) { sx += b.x; sz += b.z; minY = Math.min(minY, b.y); maxY = Math.max(maxY, b.y); }
@@ -75,7 +81,8 @@ class Bot {
   }
   updateTransform() {
     this.group.position.copy(this.pos); this.group.rotation.set(this.pitch, this.yaw, this.roll, 'YXZ');
-    this.group.updateMatrixWorld(true); this.inv.copy(this.group.matrixWorld).invert();
+    // only the root: renderBatches refreshes the block matrices of bots on screen, and muzzles use getWorldPosition
+    this.group.updateWorldMatrix(false, false); this.inv.copy(this.group.matrixWorld).invert();
     this.center.copy(this.centerLocal).applyMatrix4(this.group.matrixWorld);
   }
   cellAt(p) {
@@ -137,7 +144,7 @@ class Bot {
       const out = wp.clone().sub(this.center); out.y = Math.abs(out.y) + .8; out.normalize().multiplyScalar(rand(5, 14));
       addDebris(c.obj, this.vel.clone().add(out), new T.Vector3(rand(-9, 9), rand(-9, 9), rand(-9, 9)), rand(2, 3.6));
     }
-    if (this.tag) { this.tag.tex.dispose(); this.tag.sprite.material.dispose(); }
+    if (this.tag) { this.tag.tex.dispose(); this.tag.sprite.material.dispose(); this.tag = null; }
     world.scene.remove(this.group);
     this.respawnT = this.remote || match.mode === 'elim' || (match.mode === 'horde' && this.team === 1) ? Infinity : match.mode === 'test' ? 3 : BAL.respawnSeconds;
     if (match.mode === 'horde' && this.team === 0) hordeDeath(this);

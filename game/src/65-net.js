@@ -463,7 +463,7 @@ function syncHumans() {
   for (const [id, b] of have) if (!live.has(id)) removeBot(b);
 }
 function removeBot(b) {
-  if (b.group) world.scene.remove(b.group);
+  if (b.group) world.scene.remove(b.group); b.dropGfx();
   b.dead = true; b.respawnT = Infinity; world.bots = world.bots.filter(x => x !== b);
   toastCenter(`${b.name} left`, 1.5);
 }
